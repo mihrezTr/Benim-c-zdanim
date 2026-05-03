@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Cüzdanım"/>
+  <meta name="theme-color" content="#1A1A2E"/>
+  <title>Benim Cüzdanım</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { height: 100%; height: -webkit-fill-available; }
+
+    body {
+      height: 100%;
+      height: -webkit-fill-available;
+      overflow: hidden;
+      background: #1A1A2E;
+      font-family: Georgia, 'Times New Roman', serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #root {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: -webkit-fill-available;
+      max-width: 480px;
+      margin: 0 auto;
+      background: #F4F6FB;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Scrollbar gizle */
+    ::-webkit-scrollbar { display: none; }
+    * { scrollbar-width: none; -ms-overflow-style: none; }
+
+    /* Sayısal input ok işaretlerini gizle */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* Metin seçimini engelle */
+    body { -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+
+    /* Shake animasyonu */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-10px); }
+      40%     { transform: translateX(10px); }
+      60%     { transform: translateX(-6px); }
+      80%     { transform: translateX(6px); }
+    }
+
+    /* ── LAYOUT ── */
+    .app-header {
+      background: #1A1A2E;
+      padding: 14px 18px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-header-emoji { font-size: 26px; line-height: 1; }
+    .app-header-title { color: #fff; font-size: 17px; font-weight: 700; }
+    .app-header-sub   { color: #888; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 13px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── ALT NAVİGASYON ── */
+    .app-nav {
+      display: flex !important;
+      flex-direction: row !important;
+      background: #ffffff;
+      border-top: 2px solid #e5e7eb;
+      flex-shrink: 0;
+      width: 100%;
+      /* Güvenli alan için iPhone X+ */
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-bottom: constant(safe-area-inset-bottom, 0px);
+      position: relative;
+      z-index: 10;
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 10px 4px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      opacity: 0.4;
+      transition: opacity 0.2s;
+      min-height: 56px;
+    }
+    .nav-btn.active { opacity: 1; }
+    .nav-btn-icon  { font-size: 20px; line-height: 1; }
+    .nav-btn-label { font-size: 9px; color: #1A1A2E; letter-spacing: 0.3px; font-family: Georgia, serif; white-space: nowrap; }
+
+    /* ── KART ── */
+    .card {
+      background: #fff;
+      border-radius: 13px;
+      padding: 12px 13px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.07);
+      margin-bottom: 11px;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.52);
+      display: flex;
+      align-items: flex-end;
+      z-index: 200;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 16px 10px;
+      border-bottom: 1px solid #eee;
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 1;
+    }
+    .modal-title  { font-size: 14px; font-weight: 700; color: #1A1A2E; }
+    .modal-close  { background: none; border: none; font-size: 18px; cursor: pointer; color: #aaa; padding: 4px 8px; }
+    .modal-body   { padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 9px; }
+
+    /* ── FORM ── */
+    .lbl   { font-size: 10px; color: #999; margin-bottom: -4px; }
+    .inp   { border: 1px solid #ddd; border-radius: 8px; padding: 12px; font-size: 15px; font-family: Georgia,serif; outline: none; background: #F4F6FB; width: 100%; }
+    .inp:focus { border-color: #1A1A2E; }
+    textarea.inp { min-height: 80px; resize: vertical; }
+
+    /* ── BUTONLAR ── */
+    .btn       { border: none; border-radius: 10px; padding: 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: Georgia,serif; margin-top: 4px; width: 100%; }
+    .btn-green { background: #27AE60; color: #fff; }
+    .btn-red   { background: #E74C3C; color: #fff; }
+    .btn-purple{ background: #7B5EA7; color: #fff; }
+    .btn-dark  { background: #1A1A2E; color: #fff; }
+    .btn-off   { opacity: .35 !important; cursor: not-allowed !important; }
+
+    .action-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      border: none; border-radius: 13px; padding: 16px 0; cursor: pointer; width: 100%;
+    }
+    .action-btn-icon  { color: #fff; font-size: 24px; font-weight: 700; line-height: 1; }
+    .action-btn-label { color: #fff; font-size: 14px; font-weight: 700; font-family: Georgia,serif; }
+
+    /* ── CurrencyPicker ── */
+    .cur-btn {
+      display: flex; align-items: center; gap: 9px;
+      background: #F4F6FB; border: 2px solid #e8e8e8; border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; font-family: Georgia,serif; color: #444;
+      width: 100%;
+    }
+    .cur-btn-icon   { font-size: 17px; width: 20px; text-align: center; }
+    .cur-btn-label  { flex: 1; font-size: 12px; text-align: left; }
+    .cur-btn-symbol { font-size: 14px; font-weight: 700; color: #bbb; }
+
+    /* ── PIN ── */
+    .pin-screen {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100%; background: #1A1A2E; gap: 26px; padding: 0 24px;
+    }
+    .pin-dots { display: flex; gap: 16px; }
+    .pin-dot  { width: 15px; height: 15px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.22); transition: background .12s; }
+    .pin-dot.on { background: #E74C3C; border-color: #E74C3C; }
+    .pin-pad  { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; width: 252px; }
+    .pin-key  { background: rgba(255,255,255,.1); border: none; border-radius: 13px; padding: 19px 0; font-size: 22px; color: #fff; cursor: pointer; font-family: Georgia,serif; }
+    .pin-key.empty { background: transparent; cursor: default; }
+
+    /* ── NOT KARTI ── */
+    .note-card { background: #fff; border-radius: 13px; padding: 13px 14px; box-shadow: 0 1px 6px rgba(0,0,0,.07); border-left: 4px solid #7B5EA7; margin-bottom: 11px; }
+
+    /* ── RAPOR ── */
+    .period-btn { background: #eee; border: none; border-radius: 18px; padding: 6px 13px; font-size: 11px; cursor: pointer; font-family: Georgia,serif; color: #555; }
+    .period-btn.active { background: #1A1A2E; color: #fff; }
+
+    /* ── YARDIMCI ── */
+    .sec-title { font-size: 10px; font-weight: 700; color: #999; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 4px; }
+    .info-box  { background: #F4F6FB; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #333; }
+    .err-txt   { color: #E74C3C; font-size: 11px; font-weight: 600; }
+    .empty-state { text-align: center; color: #ccc; font-size: 12px; padding: 20px 0; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+const DEFAULT_PIN    = "1234";
+const PIN_LENGTH     = 4;
+const NOTES_PER_PAGE = 5;
+
+const ASSETS = {
+  TL:  { label:"Türk Lirası",     symbol:"₺", color:"#C0392B", bg:"#FEF2F2", icon:"₺" },
+  USD: { label:"Amerikan Doları", symbol:"$", color:"#27AE60", bg:"#F0FDF4", icon:"$" },
+  EUR: { label:"Euro",            symbol:"€", color:"#2471A3", bg:"#EFF6FF", icon:"€" },
+};
+const CURRENCY_ASSETS = ["TL","USD","EUR"];
+const PERIODS = ["Günlük","Haftalık","Aylık","Yıllık"];
+
+const fmt     = (n,d=2) => Number(n).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const today   = ()      => new Date().toISOString().split("T")[0];
+const fmtDate = s       => s ? new Date(s).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}) : "";
+const diffDays= s       => { if(!s) return null; return Math.ceil((new Date(s)-new Date())/86400000); };
+
+const isInPeriod = (ds, p) => {
+  const d=new Date(ds), n=new Date();
+  if(p==="Günlük")   return d.toDateString()===n.toDateString();
+  if(p==="Haftalık") { const w=new Date(n); w.setDate(n.getDate()-7); return d>=w; }
+  if(p==="Aylık")    return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();
+  return d.getFullYear()===n.getFullYear();
+};
+
+// LocalStorage — internetsiz çalışır
+function useStorage(key, def) {
+  const [val, setVal] = useState(()=>{
+    try { const s=localStorage.getItem(key); return s?JSON.parse(s):def; } catch(_){ return def; }
+  });
+  const persist = useCallback((v)=>{
+    const next = typeof v==="function"?v(val):v;
+    setVal(next);
+    try { localStorage.setItem(key,JSON.stringify(next)); } catch(_){}
+  },[key,val]);
+  return [val, persist];
+}
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [unlocked,  setUnlocked]  = useState(false);
+  const [pinInput,  setPinInput]  = useState("");
+  const [pinError,  setPinError]  = useState(false);
+  const [shake,     setShake]     = useState(false);
+  const [tab,       setTab]       = useState("ana");
+
+  const [savedPin,  setSavedPin]  = useStorage("bc_pin",   DEFAULT_PIN);
+  const [balances,  setBalances]  = useStorage("bc_bal",   {TL:0,USD:0,EUR:0});
+  const [txs,       setTxs]       = useStorage("bc_txs",   []);
+  const [notes,     setNotes]     = useStorage("bc_notes", []);
+
+  const [showIncome,  setShowIncome]  = useState(false);
+  const [showExpense, setShowExpense] = useState(false);
+  const [showNote,    setShowNote]    = useState(false);
+  const [showPinChg,  setShowPinChg]  = useState(false);
+  const [period,      setPeriod]      = useState("Aylık");
+
+  const [incAmt, setIncAmt] = useState(""); const [incNote,setIncNote]=useState(""); const [incCur,setIncCur]=useState("TL");
+  const [expAmt, setExpAmt] = useState(""); const [expNote,setExpNote]=useState(""); const [expCur,setExpCur]=useState("TL");
+  const [ntTitle,setNtTitle]=useState(""); const [ntMsg,  setNtMsg]  =useState(""); const [ntDue, setNtDue] =useState("");
+  const [pin1,   setPin1]   = useState(""); const [pin2,  setPin2]   =useState("");
+
+  const handlePinKey = k => {
+    if(k==="⌫"){setPinInput(p=>p.slice(0,-1));return;}
+    if(pinInput.length>=PIN_LENGTH) return;
+    const next=pinInput+k; setPinInput(next);
+    if(next.length===PIN_LENGTH){
+      setTimeout(()=>{
+        if(next===savedPin){setUnlocked(true);setPinInput("");}
+        else{setPinError(true);setShake(true);setTimeout(()=>{setShake(false);setPinError(false);},600);setPinInput("");}
+      },150);
+    }
+  };
+
+  const doIncome = () => {
+    const a=parseFloat(incAmt); if(!a||a<=0) return;
+    setBalances(b=>({...b,[incCur]:b[incCur]+a}));
+    setTxs(t=>[{id:Date.now(),date:today(),type:"gelir",asset:incCur,amount:a,note:incNote||`Gelir (${ASSETS[incCur].label})`},...t]);
+    setIncAmt(""); setIncNote(""); setShowIncome(false);
+  };
+
+  const doExpense = () => {
+    const a=parseFloat(expAmt); if(!a||a<=0||a>balances[expCur]) return;
+    setBalances(b=>({...b,[expCur]:b[expCur]-a}));
+    setTxs(t=>[{id:Date.now(),date:today(),type:"gider",asset:expCur,amount:a,note:expNote||`Gider (${ASSETS[expCur].label})`},...t]);
+    setExpAmt(""); setExpNote(""); setShowExpense(false);
+  };
+
+  const doNote = () => {
+    if(!ntTitle.trim()) return;
+    setNotes(n=>[{id:Date.now(),createdAt:today(),dueDate:ntDue||null,title:ntTitle.trim(),message:ntMsg.trim()},...n]);
+    setNtTitle(""); setNtMsg(""); setNtDue(""); setShowNote(false);
+  };
+
+  const doPinChg = () => {
+    if(pin1.length<4||pin1!==pin2) return;
+    setSavedPin(pin1); setPin1(""); setPin2(""); setShowPinChg(false);
+  };
+
+  const periodTxs   = useMemo(()=>txs.filter(t=>isInPeriod(t.date,period)),[txs,period]);
+  const summary      = useMemo(()=>{
+    const r={};
+    CURRENCY_ASSETS.forEach(c=>{
+      const g=txs.filter(t=>t.type==="gelir"&&t.asset===c).reduce((s,t)=>s+t.amount,0);
+      const d=txs.filter(t=>t.type==="gider"&&t.asset===c).reduce((s,t)=>s+t.amount,0);
+      r[c]={gelir:g,gider:d,net:g-d};
+    });
+    return r;
+  },[txs]);
+  const chartData    = useMemo(()=>{
+    const items=CURRENCY_ASSETS.map(k=>({key:k,label:ASSETS[k].label,value:balances[k],color:ASSETS[k].color})).filter(i=>i.value>0);
+    return {items,total:items.reduce((s,i)=>s+i.value,0)||1};
+  },[balances]);
+
+  if(!unlocked) return <PinScreen pinInput={pinInput} onKey={handlePinKey} error={pinError} shake={shake}/>;
+
+  return (
+    <div id="app-shell" style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
+
+      {/* HEADER */}
+      <div className="app-header">
+        <span className="app-header-emoji">👛</span>
+        <div>
+          <div className="app-header-title">Benim Cüzdanım</div>
+          <div className="app-header-sub">Kişisel Finans Takibi</div>
+        </div>
+      </div>
+
+      {/* İÇERİK */}
+      <div className="app-main">
+        {tab==="ana"     && <HomeTab balances={balances} summary={summary} onIncome={()=>setShowIncome(true)} onExpense={()=>setShowExpense(true)}/>}
+        {tab==="rapor"   && <ReportTab chartData={chartData} txs={periodTxs} period={period} setPeriod={setPeriod}/>}
+        {tab==="not"     && <NotTab notes={notes} onDelete={id=>setNotes(n=>n.filter(x=>x.id!==id))} onAdd={()=>setShowNote(true)}/>}
+        {tab==="ayarlar" && <SettingsTab onPinChange={()=>setShowPinChg(true)} onLock={()=>{setUnlocked(false);setPinInput("");}}/>}
+      </div>
+
+      {/* ALT NAVİGASYON */}
+      <div className="app-nav">
+        {[
+          ["ana",    "◉", "Ana"],
+          ["rapor",  "◈", "Rapor"],
+          ["not",    "🗒", "Notlar"],
+          ["ayarlar","◎", "Ayarlar"],
+        ].map(([t,ic,lb])=>(
+          <button key={t} className={`nav-btn ${tab===t?"active":""}`} onClick={()=>setTab(t)}>
+            <span className="nav-btn-icon">{ic}</span>
+            <span className="nav-btn-label">{lb}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* ── MODALLER ── */}
+      {showIncome && (
+        <Modal title="💰 Gelir Ekle" onClose={()=>{setShowIncome(false);setIncAmt("");setIncNote("");}}>
+          <div className="lbl">Para Birimi</div>
+          <CurrPicker options={CURRENCY_ASSETS} sel={incCur} onSel={setIncCur}/>
+          <div className="info-box" style={{borderLeft:`3px solid ${ASSETS[incCur].color}`}}>
+            Mevcut: <strong>{ASSETS[incCur].symbol} {fmt(balances[incCur])}</strong>
+          </div>
+          <div className="lbl">Miktar ({ASSETS[incCur].symbol})</div>
+          <input className="inp" type="number" placeholder="0,00" value={incAmt} onChange={e=>setIncAmt(e.target.value)} autoFocus/>
+          <div className="lbl">Not (isteğe bağlı)</div>
+          <input className="inp" placeholder="Maaş, ikramiye..." value={incNote} onChange={e=>setIncNote(e.target.value)}/>
+          <button className={`btn btn-green ${!incAmt||parseFloat(incAmt)<=0?"btn-off":""}`} onClick={doIncome}>+ Gelir Ekle</button>
+        </Modal>
+      )}
+
+      {showExpense && (
+        <Modal title="🛒 Gider Ekle" onClose={()=>{setShowExpense(false);setExpAmt("");setExpNote("");}}>
+          <div className="lbl">Para Birimi</div>
+          <CurrPicker options={CURRENCY_ASSETS} sel={expCur} onSel={setExpCur}/>
+          <div className="info-box" style={{borderLeft:`3px solid ${ASSETS[expCur].color}`}}>
+            Mevcut: <strong>{ASSETS[expCur].symbol} {fmt(balances[expCur])}</strong>
+          </div>
+          <div className="lbl">Miktar ({ASSETS[expCur].symbol})</div>
+          <input className="inp" type="number" placeholder="0,00" value={expAmt} onChange={e=>setExpAmt(e.target.value)} autoFocus/>
+          <div className="lbl">Not (isteğe bağlı)</div>
+          <input className="inp" placeholder="Market, fatura, kira..." value={expNote} onChange={e=>setExpNote(e.target.value)}/>
+          {parseFloat(expAmt)>balances[expCur]&&<div className="err-txt">⚠ Bakiye yetersiz!</div>}
+          <button className={`btn btn-red ${!expAmt||parseFloat(expAmt)<=0||parseFloat(expAmt)>balances[expCur]?"btn-off":""}`} onClick={doExpense}>− Gider Ekle</button>
+        </Modal>
+      )}
+
+      {showNote && (
+        <Modal title="🗒 Hatırlatıcı Ekle" onClose={()=>{setShowNote(false);setNtTitle("");setNtMsg("");setNtDue("");}}>
+          <div className="lbl">Not Başlığı *</div>
+          <input className="inp" placeholder="Örn: Su faturası, Kira..." value={ntTitle} onChange={e=>setNtTitle(e.target.value)} autoFocus/>
+          <div className="lbl">Mesaj / Detay</div>
+          <textarea className="inp" placeholder="Haftaya su faturası var, yaklaşık 250 TL..." value={ntMsg} onChange={e=>setNtMsg(e.target.value)}/>
+          <div className="lbl">Hatırlatma Tarihi (isteğe bağlı)</div>
+          <input className="inp" type="date" value={ntDue} onChange={e=>setNtDue(e.target.value)}/>
+          <button className={`btn btn-purple ${!ntTitle.trim()?"btn-off":""}`} onClick={doNote}>+ Hatırlatıcı Ekle</button>
+        </Modal>
+      )}
+
+      {showPinChg && (
+        <Modal title="🔒 PIN Değiştir" onClose={()=>{setShowPinChg(false);setPin1("");setPin2("");}}>
+          <div className="lbl">Yeni PIN (4 hane)</div>
+          <input className="inp" type="password" placeholder="••••" maxLength={4} value={pin1} onChange={e=>setPin1(e.target.value)}/>
+          <div className="lbl">Tekrar</div>
+          <input className="inp" type="password" placeholder="••••" maxLength={4} value={pin2} onChange={e=>setPin2(e.target.value)}/>
+          {pin1!==pin2&&pin2&&<div className="err-txt">PIN'ler eşleşmiyor</div>}
+          <button className="btn btn-dark" onClick={doPinChg} disabled={pin1.length<4||pin1!==pin2}>Kaydet</button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ─── PIN ──────────────────────────────────────────────────────────────────────
+
+function PinScreen({pinInput,onKey,error,shake}){
+  const keys=["1","2","3","4","5","6","7","8","9","","0","⌫"];
+  return (
+    <div className="pin-screen">
+      <div style={{textAlign:"center"}}>
+        <div style={{fontSize:56}}>👛</div>
+        <div style={{color:"#fff",fontSize:22,fontWeight:700,marginTop:12}}>Benim Cüzdanım</div>
+        <div style={{color:"#666",fontSize:12,marginTop:4}}>4 haneli PIN ile giriş yapın</div>
+      </div>
+      <div className="pin-dots" style={shake?{animation:"shake .4s ease"}:{}}>
+        {Array.from({length:PIN_LENGTH}).map((_,i)=>(
+          <div key={i} className={`pin-dot ${i<pinInput.length?"on":""}`}/>
+        ))}
+      </div>
+      {error&&<div style={{color:"#E74C3C",fontSize:12}}>Hatalı PIN, tekrar deneyin</div>}
+      <div className="pin-pad">
+        {keys.map((k,i)=>(
+          <button key={i} className={`pin-key ${k===""?"empty":""}`}
+            onClick={()=>k&&onKey(k)} disabled={!k}>{k}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── PARA BİRİMİ SEÇİCİ ──────────────────────────────────────────────────────
+
+function CurrPicker({options,sel,onSel}){
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:6}}>
+      {options.map(c=>(
+        <button key={c} className="cur-btn"
+          style={{background:sel===c?ASSETS[c].bg:"#F4F6FB",borderColor:sel===c?ASSETS[c].color:"#e8e8e8",color:sel===c?ASSETS[c].color:"#444"}}
+          onClick={()=>onSel(c)}>
+          <span className="cur-btn-icon">{ASSETS[c].icon}</span>
+          <span className="cur-btn-label">{ASSETS[c].label}</span>
+          <span className="cur-btn-symbol" style={{color:sel===c?ASSETS[c].color:"#bbb"}}>{ASSETS[c].symbol}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── ANA EKRAN ────────────────────────────────────────────────────────────────
+
+function HomeTab({balances,summary,onIncome,onExpense}){
+  return (
+    <div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:11}}>
+        <button className="action-btn" style={{background:"#27AE60",boxShadow:"0 3px 14px rgba(39,174,96,.3)"}} onClick={onIncome}>
+          <span className="action-btn-icon">＋</span>
+          <span className="action-btn-label">Gelir Ekle</span>
+        </button>
+        <button className="action-btn" style={{background:"#E74C3C",boxShadow:"0 3px 14px rgba(231,76,60,.3)"}} onClick={onExpense}>
+          <span className="action-btn-icon">－</span>
+          <span className="action-btn-label">Gider Ekle</span>
+        </button>
+      </div>
+
+      <div className="sec-title">Para Birimi Özeti</div>
+
+      {CURRENCY_ASSETS.map(cur=>{
+        const a=ASSETS[cur], d=summary[cur];
+        return (
+          <div key={cur} className="card" style={{borderTop:`3px solid ${a.color}`}}>
+            <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:9}}>
+              <span style={{fontSize:17,color:a.color}}>{a.icon}</span>
+              <span style={{flex:1,fontSize:13,fontWeight:700,color:"#333"}}>{a.label}</span>
+              <span style={{fontSize:14,fontWeight:800,color:a.color}}>{a.symbol} {fmt(balances[cur])}</span>
+            </div>
+            <div style={{display:"flex",alignItems:"center"}}>
+              {[["↑ Gelir","#27AE60",d.gelir],["↓ Gider","#E74C3C",d.gider],["= Net",d.net>=0?"#27AE60":"#E74C3C",d.net]].map(([lbl,clr,val],i)=>(
+                <React.Fragment key={i}>
+                  {i>0&&<div style={{width:1,height:28,background:"#eee",flexShrink:0}}/>}
+                  <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                    <span style={{fontSize:9,color:"#bbb"}}>{lbl}</span>
+                    <span style={{fontSize:12,fontWeight:700,color:clr}}>{a.symbol} {fmt(val)}</span>
+                  </div>
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── RAPORLAR ─────────────────────────────────────────────────────────────────
+
+function ReportTab({chartData,txs,period,setPeriod}){
+  return (
+    <div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:11}}>
+        {PERIODS.map(p=>(
+          <button key={p} className={`period-btn ${period===p?"active":""}`} onClick={()=>setPeriod(p)}>{p}</button>
+        ))}
+      </div>
+      <PieChart data={chartData}/>
+      <div style={{display:"flex",flexWrap:"wrap",gap:"5px 12px",marginBottom:11}}>
+        {chartData.items.map(i=>(
+          <div key={i.key} style={{display:"flex",alignItems:"center",gap:4}}>
+            <div style={{width:8,height:8,borderRadius:2,background:i.color}}/>
+            <span style={{fontSize:10,color:"#555"}}>{i.label}</span>
+            <span style={{fontSize:10,fontWeight:700}}>{((i.value/chartData.total)*100).toFixed(1)}%</span>
+          </div>
+        ))}
+      </div>
+      <div className="sec-title">{period} İşlemler</div>
+      {txs.length===0
+        ? <div className="empty-state">Bu periyotta işlem yok.</div>
+        : txs.slice(0,40).map(tx=>{
+            const isG=tx.type==="gelir";
+            return (
+              <div key={tx.id} style={{display:"flex",alignItems:"center",gap:8,background:"#fff",borderRadius:10,padding:"9px 10px",boxShadow:"0 1px 4px rgba(0,0,0,.05)",marginBottom:6}}>
+                <div style={{width:8,height:8,borderRadius:"50%",flexShrink:0,background:isG?"#27AE60":"#E74C3C"}}/>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:11,color:"#333"}}>{tx.note}</div>
+                  <div style={{fontSize:9,color:"#bbb",marginTop:1}}>{tx.date} · {isG?"Gelir":"Gider"}</div>
+                </div>
+                <div style={{fontSize:11,fontWeight:700,color:isG?"#27AE60":"#E74C3C"}}>
+                  {isG?"+":"−"}{fmt(tx.amount)} {ASSETS[tx.asset]?.symbol}
+                </div>
+              </div>
+            );
+          })
+      }
+    </div>
+  );
+}
+
+function PieChart({data}){
+  if(data.items.length===0) return <div className="empty-state" style={{marginBottom:11}}>Henüz bakiye yok.</div>;
+  const sz=190,cx=95,cy=95,r=70; let a=-Math.PI/2;
+  const slices=data.items.map(item=>{
+    const pct=item.value/data.total,sa=a; a+=pct*2*Math.PI;
+    return {...item,path:`M ${cx} ${cy} L ${cx+r*Math.cos(sa)} ${cy+r*Math.sin(sa)} A ${r} ${r} 0 ${pct>.5?1:0} 1 ${cx+r*Math.cos(a)} ${cy+r*Math.sin(a)} Z`};
+  });
+  return (
+    <div style={{display:"flex",justifyContent:"center",marginBottom:8}}>
+      <svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
+        {slices.map((s,i)=><path key={i} d={s.path} fill={s.color} stroke="#fff" strokeWidth="2" opacity="0.92"/>)}
+        <circle cx={cx} cy={cy} r={34} fill="#fff"/>
+        <text x={cx} y={cy+4} textAnchor="middle" style={{fontSize:9,fill:"#888"}}>Dağılım</text>
+      </svg>
+    </div>
+  );
+}
+
+// ─── NOTLAR ───────────────────────────────────────────────────────────────────
+
+function NotTab({notes,onDelete,onAdd}){
+  const [page,setPage]=useState(0);
+  const total=Math.max(1,Math.ceil(notes.length/NOTES_PER_PAGE));
+  const visible=notes.slice(page*NOTES_PER_PAGE,(page+1)*NOTES_PER_PAGE);
+
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:11}}>
+        <div>
+          <div style={{fontSize:15,fontWeight:700,color:"#1A1A2E"}}>📋 Hatırlatıcılarım</div>
+          <div style={{fontSize:10,color:"#aaa",marginTop:2}}>{notes.length} kayıt · Sayfa {page+1}/{total}</div>
+        </div>
+        <button className="btn btn-purple" style={{width:"auto",padding:"9px 14px",fontSize:12,marginTop:0}} onClick={onAdd}>+ Yeni Not</button>
+      </div>
+
+      {notes.length===0
+        ? (
+          <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,background:"#fff",borderRadius:14,padding:"32px 20px",boxShadow:"0 1px 6px rgba(0,0,0,.06)"}}>
+            <div style={{fontSize:40}}>🗒</div>
+            <div style={{fontSize:14,fontWeight:700,color:"#555"}}>Henüz hatırlatıcı yok</div>
+            <div style={{fontSize:11,color:"#aaa",textAlign:"center",lineHeight:1.6}}>Fatura, alacak veya ödeme hatırlatmak için not ekleyin.</div>
+          </div>
+        )
+        : visible.map(n=><NoteCard key={n.id} note={n} onDelete={onDelete}/>)
+      }
+
+      {total>1&&(
+        <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,paddingTop:4}}>
+          <button style={{background:"#eee",border:"none",borderRadius:8,width:34,height:34,fontSize:18,cursor:"pointer",opacity:page===0?.35:1}}
+            onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0}>‹</button>
+          {Array.from({length:total}).map((_,i)=>(
+            <button key={i} style={{background:page===i?"#1A1A2E":"#eee",color:page===i?"#fff":"#555",border:"none",borderRadius:8,width:32,height:32,fontSize:12,cursor:"pointer"}}
+              onClick={()=>setPage(i)}>{i+1}</button>
+          ))}
+          <button style={{background:"#eee",border:"none",borderRadius:8,width:34,height:34,fontSize:18,cursor:"pointer",opacity:page===total-1?.35:1}}
+            onClick={()=>setPage(p=>Math.min(total-1,p+1))} disabled={page===total-1}>›</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NoteCard({note,onDelete}){
+  const days=diffDays(note.dueDate);
+  const bg  = days===null?null:days<0?"#FEF2F2":days<=1?"#FFF7ED":"#F0FDF4";
+  const clr = days===null?null:days<0?"#C0392B":days<=1?"#D35400":"#27AE60";
+  const lbl = days===null?null:days<0?`${Math.abs(days)} gün geçti! ⚠`:days===0?"Bugün! 🔴":days===1?"Yarın! 🟠":`${days} gün kaldı`;
+  return (
+    <div className="note-card">
+      <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:5}}>
+        <div style={{fontSize:14,fontWeight:700,color:"#1A1A2E",flex:1,lineHeight:1.3}}>{note.title}</div>
+        <button style={{background:"none",border:"none",color:"#ccc",fontSize:16,cursor:"pointer",padding:"0 0 0 8px"}} onClick={()=>onDelete(note.id)}>✕</button>
+      </div>
+      {note.message&&<div style={{fontSize:12,color:"#555",lineHeight:1.6,marginBottom:9,whiteSpace:"pre-wrap"}}>{note.message}</div>}
+      <div style={{display:"flex",flexWrap:"wrap",gap:6,alignItems:"center"}}>
+        <span style={{fontSize:10,color:"#bbb"}}>📅 {fmtDate(note.createdAt)}</span>
+        {note.dueDate&&(
+          <span style={{fontSize:10,fontWeight:700,borderRadius:6,padding:"2px 8px",background:bg,color:clr}}>
+            ⏰ {fmtDate(note.dueDate)} · {lbl}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── AYARLAR ──────────────────────────────────────────────────────────────────
+
+function SettingsTab({onPinChange,onLock}){
+  return (
+    <div>
+      <div className="card">
+        <div style={{fontSize:9,color:"#aaa",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>Güvenlik</div>
+        <button className="btn btn-dark" style={{marginBottom:8}} onClick={onPinChange}>🔒 PIN Kodunu Değiştir</button>
+        <button className="btn" style={{background:"#FEF2F2",color:"#E74C3C",border:"1px solid #fca5a5"}} onClick={onLock}>🚪 Kilitle / Çıkış</button>
+      </div>
+      <div className="card" style={{marginTop:11}}>
+        <div style={{fontSize:9,color:"#aaa",letterSpacing:1.5,textTransform:"uppercase",marginBottom:8}}>Hakkında</div>
+        <div style={{fontSize:11,color:"#666",lineHeight:2,whiteSpace:"pre-line"}}>{"Benim Cüzdanım v1.6\nVeriler bu cihazda saklanır.\nİnternet gerektirmez.\nGeliştirici: Claude (Anthropic)"}</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+
+function Modal({title,children,onClose}){
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box" onClick={e=>e.stopPropagation()}>
+        <div className="modal-header">
+          <span className="modal-title">{title}</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
